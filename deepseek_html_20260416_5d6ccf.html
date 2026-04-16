@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Alphabet Arcade | Letter Match Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none; /* prevent accidental text/button highlight dragging */
+    }
+
+    body {
+      background: linear-gradient(145deg, #1e2b3c 0%, #0f1a24 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Poppins', 'Segoe UI', 'Comic Neue', 'Chalkboard SE', sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+
+    /* main game panel */
+    .game-container {
+      background: rgba(255,248,225,0.95);
+      border-radius: 72px;
+      box-shadow: 0 25px 40px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.6);
+      padding: 20px 28px 32px 28px;
+      max-width: 1300px;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    /* header + score area */
+    .game-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      background: #f7e9d7;
+      padding: 15px 25px;
+      border-radius: 60px;
+      margin-bottom: 30px;
+      box-shadow: inset 0 1px 4px rgba(0,0,0,0.05), 0 6px 12px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+      background: linear-gradient(135deg, #c13b2b, #f5a623);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 span {
+      font-size: 1.8rem;
+    }
+
+    .score-board {
+      background: #2c3e2f;
+      padding: 8px 22px;
+      border-radius: 50px;
+      color: #f9e7b3;
+      font-weight: bold;
+      font-size: 1.6rem;
+      box-shadow: inset 0 -2px 0 #1e2a1a, 0 5px 10px rgba(0,0,0,0.2);
+    }
+
+    .score-board span {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #ffd966;
+      margin-left: 10px;
+    }
+
+    .message-area {
+      background: #efe3cf;
+      margin: 10px 15px 20px 15px;
+      padding: 12px;
+      border-radius: 48px;
+      text-align: center;
+      font-weight: bold;
+      font-size: 1.25rem;
+      color: #2d3e2b;
+      transition: all 0.2s;
+      box-shadow: inset 0 1px 3px #b59e7a, 0 3px 6px rgba(0,0,0,0.1);
+    }
+
+    /* GAME ZONE: two columns (letters + images) */
+    .game-board {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 30px;
+      justify-content: center;
+    }
+
+    .column {
+      flex: 1;
+      min-width: 260px;
+      background: #fffaf2;
+      border-radius: 56px;
+      padding: 20px 18px;
+      box-shadow: 0 12px 22px rgba(0,0,0,0.15), inset 0 1px 0 white;
+    }
+
+    .column h2 {
+      text-align: center;
+      font-size: 1.7rem;
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #3f2e1e;
+      border-bottom: 3px dotted #f3bc6c;
+      display: inline-block;
+      width: 100%;
+    }
+
+    .letter-grid, .image-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    /* Card style for letters */
+    .letter-card {
+      background: #fffaec;
+      width: 90px;
+      height: 90px;
+      border-radius: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      font-weight: 800;
+      font-family: 'Segoe UI', 'Comic Neue', monospace;
+      color: #bd4f2e;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #b2845c;
+      transition: 0.08s linear;
+      background: linear-gradient(145deg, #fff3e0, #ffe2c4);
+      border: 2px solid #ffcf9a;
+    }
+
+    .letter-card:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #b2845c;
+    }
+
+    /* image cards */
+    .image-card {
+      background: #fef3e6;
+      width: 110px;
+      height: 110px;
+      border-radius: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #b89a7a;
+      transition: 0.08s linear;
+      gap: 8px;
+      border: 2px solid #f5cf9f;
+      background: #fff6eb;
+    }
+
+    .image-card:active {
+      transform: translateY(4px);
+      box-shadow: 0 3px 0 #b89a7a;
+    }
+
+    .image-emoji {
+      font-size: 3.5rem;
+    }
+
+    .image-word {
+      font-size: 0.9rem;
+      font-weight: 600;
+      background: #eedbbc;
+      padding: 4px 10px;
+      border-radius: 30px;
+      color: #5a3e28;
+      text-transform: lowercase;
+    }
+
+    /* selected highlight */
+    .selected-letter {
+      background: radial-gradient(circle at 30% 20%, #ffe6b3, #ffc285);
+      border: 4px solid #e67e22;
+      box-shadow: 0 0 0 3px #f39c12, 0 6px 0 #a55d2a;
+      transform: scale(0.98);
+    }
+
+    .selected-image {
+      background: #ffe2b5;
+      border: 4px solid #e67e22;
+      box-shadow: 0 0 0 3px #f5b042, 0 6px 0 #a55d2a;
+      transform: scale(0.98);
+    }
+
+    /* correct match effect (flash + temporary) */
+    .correct-flash {
+      animation: popGlow 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    @keyframes popGlow {
+      0% { transform: scale(1); background: #ffe6b3; box-shadow: 0 0 0 0 #f3b33d; }
+      50% { transform: scale(1.08); background: #f5e56b; box-shadow: 0 0 0 8px #f1c40f88; }
+      100% { transform: scale(1); background: #fff2df; box-shadow: 0 0 0 0 transparent; }
+    }
+
+    .disabled-card {
+      opacity: 0.5;
+      filter: grayscale(0.2);
+      pointer-events: none;
+      transform: translateY(0px);
+      box-shadow: 0 4px 0 #9b765a;
+    }
+
+    /* reset button */
+    .reset-btn {
+      background: #ffaa55;
+      border: none;
+      font-size: 1.3rem;
+      font-weight: bold;
+      padding: 12px 28px;
+      border-radius: 60px;
+      margin-top: 30px;
+      display: block;
+      margin-left: auto;
+      margin-right: auto;
+      cursor: pointer;
+      color: #2c2b26;
+      font-family: inherit;
+      transition: 0.1s linear;
+      box-shadow: 0 7px 0 #a45d2e;
+      width: fit-content;
+    }
+
+    .reset-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #a45d2e;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      margin-top: 24px;
+      color: #886e4e;
+    }
+
+    @media (max-width: 750px) {
+      .letter-card, .image-card {
+        width: 70px;
+        height: 70px;
+        font-size: 2.4rem;
+      }
+      .image-card {
+        width: 85px;
+        height: 95px;
+      }
+      .image-emoji {
+        font-size: 2.5rem;
+      }
+      .image-word {
+        font-size: 0.7rem;
+      }
+      .column h2 {
+        font-size: 1.3rem;
+      }
+      .game-container {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="game-container">
+  <div class="game-header">
+    <h1>
+      <span>🔤</span> ALPHABET MATCH
+    </h1>
+    <div class="score-board">
+      🏆 SCORE <span id="scoreValue">0</span>
+    </div>
+  </div>
+  <div class="message-area" id="gameMessage">
+    ✨ Click a letter, then click an image that starts with that letter! ✨
+  </div>
+
+  <div class="game-board">
+    <!-- LEFT COLUMN: LETTERS -->
+    <div class="column">
+      <h2>📖 LETTERS</h2>
+      <div class="letter-grid" id="lettersContainer"></div>
+    </div>
+
+    <!-- RIGHT COLUMN: IMAGES with words -->
+    <div class="column">
+      <h2>🖼️ PICTURES</h2>
+      <div class="image-grid" id="imagesContainer"></div>
+    </div>
+  </div>
+
+  <button class="reset-btn" id="resetGameBtn">🔄 NEW GAME</button>
+  <footer>⭐ Match each letter to the correct picture. Every correct match gives +10 points!</footer>
+</div>
+
+<script>
+  // ---------- ALPHABET & THEME DATA (A to Z, unique images)
+  // We'll use a rich set of objects with letter, emoji, word description
+  const alphabetData = [
+    { letter: "A", emoji: "🍎", word: "apple" },
+    { letter: "B", emoji: "🐻", word: "bear" },
+    { letter: "C", emoji: "🐱", word: "cat" },
+    { letter: "D", emoji: "🐶", word: "dog" },
+    { letter: "E", emoji: "🐘", word: "elephant" },
+    { letter: "F", emoji: "🐟", word: "fish" },
+    { letter: "G", emoji: "🍇", word: "grapes" },
+    { letter: "H", emoji: "🏠", word: "house" },
+    { letter: "I", emoji: "🍦", word: "ice cream" },
+    { letter: "J", emoji: "🧃", word: "juice" },
+    { letter: "K", emoji: "🪁", word: "kite" },
+    { letter: "L", emoji: "🦁", word: "lion" },
+    { letter: "M", emoji: "🐭", word: "mouse" },
+    { letter: "N", emoji: "📓", word: "notebook" },
+    { letter: "O", emoji: "🦉", word: "owl" },
+    { letter: "P", emoji: "🐧", word: "penguin" },
+    { letter: "Q", emoji: "👑", word: "queen" },
+    { letter: "R", emoji: "🐇", word: "rabbit" },
+    { letter: "S", emoji: "🌟", word: "star" },
+    { letter: "T", emoji: "🐯", word: "tiger" },
+    { letter: "U", emoji: "☂️", word: "umbrella" },
+    { letter: "V", emoji: "🏐", word: "volleyball" },
+    { letter: "W", emoji: "🐳", word: "whale" },
+    { letter: "X", emoji: "🎷", word: "xylophone" },
+    { letter: "Y", emoji: "🪀", word: "yo-yo" },
+    { letter: "Z", emoji: "🦓", word: "zebra" }
+  ];
+
+  // Game state
+  let currentScore = 0;
+  // Each item: { id, letter, emoji, word, matched, element, type } - but we manage DOM dynamically
+  // For tracking matches: we maintain an array of letter status (matched or not) and image status
+  let letters = [];        // store objects: { letter, matched, domElement, index }
+  let images = [];         // store objects: { letterRef, emoji, word, matched, domElement, index }
+  
+  // Selected item: either a letter DOM or image DOM (we track the actual object reference)
+  let selectedType = null;   // 'letter' or 'image'
+  let selectedId = null;     // index in letters or images array
+  
+  let gameActive = true;     // just for safety, but reset will rebuild
+
+  // Helper: update score UI
+  function updateScoreUI() {
+    document.getElementById("scoreValue").innerText = currentScore;
+  }
+
+  // Show temporary message
+  function setMessage(msg, isError = false) {
+    const msgDiv = document.getElementById("gameMessage");
+    msgDiv.innerText = msg;
+    msgDiv.style.backgroundColor = isError ? "#ffe0cc" : "#efe3cf";
+    msgDiv.style.color = isError ? "#b33f00" : "#2d3e2b";
+    setTimeout(() => {
+      if (document.getElementById("gameMessage").innerText === msg) {
+        document.getElementById("gameMessage").innerText = "✨ Click a letter, then click an image that starts with that letter! ✨";
+        document.getElementById("gameMessage").style.backgroundColor = "#efe3cf";
+        document.getElementById("gameMessage").style.color = "#2d3e2b";
+      }
+    }, 1800);
+  }
+
+  // Clear any selected highlights
+  function clearSelectedHighlights() {
+    if (selectedType === 'letter' && selectedId !== null && letters[selectedId]) {
+      const prevLetterElem = letters[selectedId].domElement;
+      if (prevLetterElem) prevLetterElem.classList.remove('selected-letter');
+    } else if (selectedType === 'image' && selectedId !== null && images[selectedId]) {
+      const prevImgElem = images[selectedId].domElement;
+      if (prevImgElem) prevImgElem.classList.remove('selected-image');
+    }
+    selectedType = null;
+    selectedId = null;
+  }
+
+  // After a match, disable both letter and image cards (add disabled class, but keep them visible)
+  function markMatched(letterIndex, imageIndex) {
+    const letterObj = letters[letterIndex];
+    const imageObj = images[imageIndex];
+    if (letterObj.matched || imageObj.matched) return false; // already matched
+    
+    // Mark as matched
+    letterObj.matched = true;
+    imageObj.matched = true;
+    
+    // Add visual disabled class
+    letterObj.domElement.classList.add('disabled-card');
+    imageObj.domElement.classList.add('disabled-card');
+    
+    // Remove any selected highlight if they were selected
+    if (selectedType === 'letter' && selectedId === letterIndex) {
+      clearSelectedHighlights();
+    }
+    if (selectedType === 'image' && selectedId === imageIndex) {
+      clearSelectedHighlights();
+    }
+    return true;
+  }
+  
+  // Check if game finished (all letters matched)
+  function checkGameComplete() {
+    const allMatched = letters.every(l => l.matched === true);
+    if (allMatched && letters.length > 0) {
+      setMessage("🎉 AMAZING! You mastered the alphabet! 🎉 Press NEW GAME to play again.");
+      document.getElementById("gameMessage").style.backgroundColor = "#c8e6b5";
+    }
+  }
+  
+  // Handle matching logic: letter first then image or image first then letter (both orders)
+  function attemptMatch(currentType, currentIdx) {
+    // If nothing selected, just select current and return
+    if (selectedType === null) {
+      // select this item
+      clearSelectedHighlights(); // just in case
+      selectedType = currentType;
+      selectedId = currentIdx;
+      // apply highlight
+      if (currentType === 'letter') {
+        letters[currentIdx].domElement.classList.add('selected-letter');
+        setMessage(`🔠 Selected letter: ${letters[currentIdx].letter}. Now click matching picture!`);
+      } else {
+        images[currentIdx].domElement.classList.add('selected-image');
+        setMessage(`🖼️ Selected: ${images[currentIdx].word} (${images[currentIdx].emoji}). Now click the starting letter!`);
+      }
+      return;
+    }
+    
+    // There is an active selection. Check if we are pairing different types (letter<->image)
+    const firstType = selectedType;
+    const firstIdx = selectedId;
+    const secondType = currentType;
+    const secondIdx = currentIdx;
+    
+    // IMPORTANT: if same type (letter-letter or image-image) -> just switch selection to new one
+    if (firstType === secondType) {
+      // clear old highlight, set new selection
+      clearSelectedHighlights();
+      selectedType = secondType;
+      selectedId = secondIdx;
+      if (secondType === 'letter') {
+        letters[secondIdx].domElement.classList.add('selected-letter');
+        setMessage(`🔠 Selected letter: ${letters[secondIdx].letter}. Now click matching picture!`);
+      } else {
+        images[secondIdx].domElement.classList.add('selected-image');
+        setMessage(`🖼️ Selected: ${images[secondIdx].word} (${images[secondIdx].emoji}). Now click the starting letter!`);
+      }
+      return;
+    }
+    
+    // We have one letter and one image -> VALIDATE MATCH
+    let letterObj, imageObj;
+    let letterIndex, imageIndex;
+    if (firstType === 'letter' && secondType === 'image') {
+      letterObj = letters[firstIdx];
+      imageObj = images[secondIdx];
+      letterIndex = firstIdx;
+      imageIndex = secondIdx;
+    } else { // first image, second letter
+      letterObj = letters[secondIdx];
+      imageObj = images[firstIdx];
+      letterIndex = secondIdx;
+      imageIndex = firstIdx;
+    }
+    
+    // Check if either is already matched
+    if (letterObj.matched || imageObj.matched) {
+      setMessage(`⚠️ Oops! One of these is already matched!`, true);
+      clearSelectedHighlights();
+      return;
+    }
+    
+    // Check if letter matches the image's starting letter (case-insensitive)
+    const imageFirstLetter = imageObj.word[0].toUpperCase();
+    if (letterObj.letter === imageFirstLetter) {
+      // CORRECT MATCH!
+      currentScore += 10;
+      updateScoreUI();
+      markMatched(letterIndex, imageIndex);
+      
+      // Add flash effect on both matched cards
+      letterObj.domElement.classList.add('correct-flash');
+      imageObj.domElement.classList.add('correct-flash');
+      setTimeout(() => {
+        if(letterObj.domElement) letterObj.domElement.classList.remove('correct-flash');
+        if(imageObj.domElement) imageObj.domElement.classList.remove('correct-flash');
+      }, 350);
+      
+      setMessage(`✅ Perfect! ${letterObj.letter} is for ${imageObj.word}! +10 points! 🎉`);
+      clearSelectedHighlights(); // clear selection after match
+      
+      // check full completion
+      checkGameComplete();
+    } else {
+      // WRONG MATCH
+      setMessage(`❌ Wrong match! "${letterObj.letter}" does NOT start "${imageObj.word}". Try again!`, true);
+      clearSelectedHighlights(); // clear selection, no penalty, just reset
+    }
+  }
+  
+  // ---- Building the game UI from scratch (dynamic)
+  function buildGame() {
+    // reset arrays and states
+    letters = [];
+    images = [];
+    currentScore = 0;
+    updateScoreUI();
+    clearSelectedHighlights();
+    selectedType = null;
+    selectedId = null;
+    
+    const lettersContainer = document.getElementById("lettersContainer");
+    const imagesContainer = document.getElementById("imagesContainer");
+    lettersContainer.innerHTML = '';
+    imagesContainer.innerHTML = '';
+    
+    // Shuffle images order for fun? but keep same alphabet set, we'll just use same order but shuffle? 
+    // However to keep fair and educational, we randomize image positions (makes game replayable)
+    // But letters can stay A-Z order (classic), images shuffled to avoid memorizing positions
+    const shuffledImages = [...alphabetData];
+    for (let i = shuffledImages.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledImages[i], shuffledImages[j]] = [shuffledImages[j], shuffledImages[i]];
+    }
+    
+    // Create letter cards (A to Z in original order)
+    alphabetData.forEach((item, idx) => {
+      const letterCard = document.createElement("div");
+      letterCard.className = "letter-card";
+      letterCard.innerText = item.letter;
+      letterCard.setAttribute("data-letter", item.letter);
+      
+      const letterObj = {
+        letter: item.letter,
+        matched: false,
+        domElement: letterCard,
+        index: idx
+      };
+      letters.push(letterObj);
+      
+      letterCard.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (letterObj.matched) {
+          setMessage(`🔒 Letter ${letterObj.letter} is already matched!`, true);
+          return;
+        }
+        attemptMatch('letter', idx);
+      });
+      lettersContainer.appendChild(letterCard);
+    });
+    
+    // Create image cards (from shuffled array)
+    shuffledImages.forEach((imgItem, imgIdx) => {
+      const imageCard = document.createElement("div");
+      imageCard.className = "image-card";
+      imageCard.innerHTML = `
+        <div class="image-emoji">${imgItem.emoji}</div>
+        <div class="image-word">${imgItem.word}</div>
+      `;
+      const imageObj = {
+        letterRef: imgItem.letter,
+        emoji: imgItem.emoji,
+        word: imgItem.word,
+        matched: false,
+        domElement: imageCard,
+        index: imgIdx
+      };
+      images.push(imageObj);
+      
+      imageCard.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (imageObj.matched) {
+          setMessage(`🔒 "${imageObj.word}" is already matched!`, true);
+          return;
+        }
+        attemptMatch('image', imgIdx);
+      });
+      imagesContainer.appendChild(imageCard);
+    });
+    
+    // reset message to default
+    setMessage("✨ New game! Match letters with pictures! ✨");
+  }
+  
+  // reset function
+  function resetAndRebuild() {
+    buildGame();
+  }
+  
+  // attach reset button event
+  document.getElementById("resetGameBtn").addEventListener("click", () => {
+    resetAndRebuild();
+  });
+  
+  // initial game load
+  buildGame();
+</script>
+</body>
+</html>
